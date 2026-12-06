@@ -3,7 +3,8 @@ import "./style.css";
 
 const app = document.querySelector("#app");
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
-const MODEL_URL = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
+const MODEL_URL =
+  "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
 const SCOPES = "https://www.googleapis.com/auth/drive.readonly";
 
 let tokenClient;
@@ -13,39 +14,7 @@ let referenceDescriptors = [];
 let results = [];
 let busy = false;
 
-app.innerHTML = `
-  <header><div class="brand">◎ <span>My Face Finder</span></div><span class="privacy">ประมวลผลใบหน้าในเบราว์เซอร์</span></header>
-  <main>
-    <section class="intro">
-      <h1>ค้นหารูปที่มีใบหน้าคล้ายกัน</h1>
-      <p>วางลิงก์โฟลเดอร์ Google Drive เพิ่มภาพต้นแบบ แล้วให้ระบบค้นหารูปที่ตรงกัน</p>
-    </section>
-    <section class="panel">
-      <div class="step"><b>1</b><h2>ลิงก์โฟลเดอร์ Google Drive</h2></div>
-      <label for="folderUrl">วางลิงก์โฟลเดอร์ที่แชร์ให้คุณ</label>
-      <input id="folderUrl" type="url" placeholder="https://drive.google.com/drive/folders/..." />
-      <p class="hint">บัญชี Google ที่เข้าสู่ระบบต้องมีสิทธิ์ดูโฟลเดอร์นี้อยู่แล้ว</p>
-      <div class="step"><b>2</b><h2>เพิ่มภาพใบหน้าต้นแบบ</h2></div>
-      <label class="upload" for="referenceInput"><strong>＋ เลือกภาพต้นแบบ</strong><span>เพิ่มได้หลายภาพ เพื่อช่วยให้ค้นหาแม่นยำขึ้น</span></label>
-      <input id="referenceInput" type="file" accept="image/*" multiple hidden />
-      <div id="referencePreview" class="thumbs"></div>
-      <div class="step"><b>3</b><h2>เริ่มค้นหา</h2></div>
-      <button id="searchBtn" class="primary">เข้าสู่ระบบ Google และค้นหารูป</button>
-      <p id="status" class="status" aria-live="polite">เมื่อกดค้นหา ระบบจะขออนุญาตอ่านไฟล์ใน Google Drive เท่านั้น</p>
-    </section>
-    <section class="panel">
-      <h2>ภาพที่ค้นพบ <span id="resultCount" class="count">0 ภาพ</span></h2>
-      <p class="hint">ผลลัพธ์จะเรียงจากใบหน้าที่มีความคล้ายมากไปน้อย</p>
-      <div id="results" class="results empty">ยังไม่มีผลการค้นหา</div>
-    </section>
-    <section class="notice">
-      <strong>ความเป็นส่วนตัว</strong>
-      <p>ใช้สิทธิ์ Google Drive แบบอ่านอย่างเดียว ภาพที่ดาวน์โหลดมาเพื่อวิเคราะห์และข้อมูลใบหน้าจะประมวลผลในเบราว์เซอร์ ไม่ส่งไปยังเซิร์ฟเวอร์ของแอป และไม่แก้ไขหรือลบไฟล์ต้นฉบับ</p>
-      <p>ระบบอาจพลาดภาพที่ใบหน้าถูกบัง อยู่ไกล หรือหันข้างมาก และคะแนนเป็นเพียงค่าความคล้าย ไม่ใช่การยืนยันตัวบุคคล</p>
-    </section>
-  </main>
-  <footer>My Face Finder · เวอร์ชันทดลอง</footer>
-`;
+app.innerHTML = ` <header><div class="brand">◎ <span>My Face Finder</span></div><span class="privacy">ประมวลผลใบหน้าในเบราว์เซอร์</span></header> <main> <section class="intro"> <h1>ค้นหารูปที่มีใบหน้าคล้ายกัน</h1> <p>วางลิงก์โฟลเดอร์ Google Drive เพิ่มภาพต้นแบบ แล้วให้ระบบค้นหารูปที่ตรงกัน</p> </section> <section class="panel"> <div class="step"><b>1</b><h2>ลิงก์โฟลเดอร์ Google Drive</h2></div> <label for="folderUrl">วางลิงก์โฟลเดอร์ที่แชร์ให้คุณ</label> <input id="folderUrl" type="url" placeholder="https://drive.google.com/drive/folders/..." /> <p class="hint">บัญชี Google ที่เข้าสู่ระบบต้องมีสิทธิ์ดูโฟลเดอร์นี้อยู่แล้ว</p> <div class="step"><b>2</b><h2>เพิ่มภาพใบหน้าต้นแบบ</h2></div> <label class="upload" for="referenceInput"><strong>＋ เลือกภาพใบหน้าต้นแบบ</strong><span>แนะนำภาพหน้าตรงชัด ๆ ที่มีตี้เพียงคนเดียว ระบบจะใช้ใบหน้าแรกจากภาพแรกเป็นต้นแบบ ไม่ใช้เสื้อผ้าหรือฉากหลัง</span></label> <input id="referenceInput" type="file" accept="image/*" multiple hidden /> <div id="referencePreview" class="thumbs"></div> <div class="step"><b>3</b><h2>เริ่มค้นหา</h2></div> <button id="searchBtn" class="primary">เข้าสู่ระบบ Google และค้นหารูป</button> <p id="status" class="status" aria-live="polite">เมื่อกดค้นหา ระบบจะขออนุญาตอ่านไฟล์ใน Google Drive เท่านั้น</p> </section> <section class="panel"> <h2>ภาพที่ค้นพบ <span id="resultCount" class="count">0 ภาพ</span></h2> <p class="hint">ผลลัพธ์จะเรียงจากใบหน้าที่มีความคล้ายมากไปน้อย</p> <div id="results" class="results empty">ยังไม่มีผลการค้นหา</div> </section> <section class="notice"> <strong>ความเป็นส่วนตัว</strong> <p>ใช้สิทธิ์ Google Drive แบบอ่านอย่างเดียว ภาพที่ดาวน์โหลดมาเพื่อวิเคราะห์และข้อมูลใบหน้าจะประมวลผลในเบราว์เซอร์ ไม่ส่งไปยังเซิร์ฟเวอร์ของแอป และไม่แก้ไขหรือลบไฟล์ต้นฉบับ</p> <p>ระบบอาจพลาดภาพที่ใบหน้าถูกบัง อยู่ไกล หรือหันข้างมาก และคะแนนเป็นเพียงค่าความคล้าย ไม่ใช่การยืนยันตัวบุคคล</p> </section> </main> <footer>My Face Finder · เวอร์ชันทดลอง</footer> `;
 
 const $ = (id) => document.getElementById(id);
 const status = (message, kind = "") => {
@@ -55,11 +24,15 @@ const status = (message, kind = "") => {
 const setBusy = (value) => {
   busy = value;
   $("searchBtn").disabled = value;
-  $("searchBtn").textContent = value ? "กำลังค้นหา..." : "เข้าสู่ระบบ Google และค้นหารูป";
+  $("searchBtn").textContent = value
+    ? "กำลังค้นหา..."
+    : "เข้าสู่ระบบ Google และค้นหารูป";
 };
 
 function getFolderId(url) {
-  const match = url.match(/\/folders\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  const match =
+    url.match(/\/folders\/([a-zA-Z0-9_-]+)/) ||
+    url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   return match?.[1] || null;
 }
 
@@ -75,7 +48,7 @@ function renderReferences() {
     const url = URL.createObjectURL(file);
     const item = document.createElement("div");
     item.className = "thumb";
-    item.innerHTML = `<img alt="ภาพต้นแบบ ${index + 1}" src="${url}"><button aria-label="ลบภาพ">×</button>`;
+    item.innerHTML = `<img alt="ภาพต้นแบบ ${ index + 1 }" src="${url}"><button aria-label="ลบภาพ">×</button>`;
     item.querySelector("button").addEventListener("click", () => {
       URL.revokeObjectURL(url);
       referenceFiles.splice(index, 1);
@@ -90,7 +63,7 @@ async function loadModels() {
   await Promise.all([
     faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
     faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
   ]);
 }
 
@@ -101,9 +74,17 @@ async function descriptorFromBlob(blob, multiple = false) {
   canvas.height = bitmap.height;
   canvas.getContext("2d").drawImage(bitmap, 0, 0);
   bitmap.close();
-  const detections = await faceapi.detectAllFaces(canvas, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 }))
-    .withFaceLandmarks().withFaceDescriptors();
-  return detections.map(d => ({ descriptor: d.descriptor, box: d.detection.box }));
+  const detections = await faceapi
+    .detectAllFaces(
+      canvas,
+      new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 })
+    )
+    .withFaceLandmarks()
+    .withFaceDescriptors();
+  return detections.map((d) => ({
+    descriptor: d.descriptor,
+    box: d.detection.box,
+  }));
 }
 
 function distance(a, b) {
@@ -114,14 +95,17 @@ function distance(a, b) {
 
 async function getGoogleToken() {
   if (!CLIENT_ID || CLIENT_ID.includes("ใส่_")) {
-    throw new Error("ยังไม่ได้ตั้งค่า Google OAuth Client ID กรุณาทำตามคู่มือ SETUP.md");
+    throw new Error(
+      "ยังไม่ได้ตั้งค่า Google OAuth Client ID กรุณาทำตามคู่มือ SETUP.md"
+    );
   }
   await new Promise((resolve, reject) => {
     if (window.google?.accounts?.oauth2) return resolve();
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
     script.onload = resolve;
-    script.onerror = () => reject(new Error("โหลดบริการเข้าสู่ระบบ Google ไม่สำเร็จ"));
+    script.onerror = () =>
+      reject(new Error("โหลดบริการเข้าสู่ระบบ Google ไม่สำเร็จ"));
     document.head.append(script);
   });
   return new Promise((resolve, reject) => {
@@ -132,7 +116,7 @@ async function getGoogleToken() {
       callback: (response) => {
         if (response.error) reject(new Error(response.error));
         else resolve(response.access_token);
-      }
+      },
     });
     tokenClient.requestAccessToken({ prompt: "consent" });
   });
@@ -153,16 +137,23 @@ async function driveList(folderId, token) {
         pageSize: "1000",
         fields: "nextPageToken,files(id,name,mimeType,size,thumbnailLink)",
         supportsAllDrives: "true",
-        includeItemsFromAllDrives: "true"
+        includeItemsFromAllDrives: "true",
       });
       if (pageToken) params.set("pageToken", pageToken);
-      const response = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!response.ok) throw new Error(`อ่านรายการไฟล์จาก Drive ไม่สำเร็จ (${response.status})`);
+      const response = await fetch(
+        `https://www.googleapis.com/drive/v3/files?${params}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      if (!response.ok)
+        throw new Error(
+          `อ่านรายการไฟล์จาก Drive ไม่สำเร็จ (${response.status})`
+        );
       const data = await response.json();
       for (const file of data.files || []) {
-        if (file.mimeType === "application/vnd.google-apps.folder") queue.push(file.id);
+        if (file.mimeType === "application/vnd.google-apps.folder")
+          queue.push(file.id);
         else if (file.mimeType?.startsWith("image/")) collected.push(file);
       }
       pageToken = data.nextPageToken || "";
@@ -172,10 +163,16 @@ async function driveList(folderId, token) {
 }
 
 async function downloadDriveImage(file, token) {
-  const response = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  if (!response.ok) throw new Error(`ดาวน์โหลดภาพ "${file.name}" ไม่สำเร็จ (${response.status})`);
+  const response = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent( file.id )}?alt=media`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+  if (!response.ok)
+    throw new Error(
+      `ดาวน์โหลดภาพ "${file.name}" ไม่สำเร็จ (${response.status})`
+    );
   return await response.blob();
 }
 
@@ -214,25 +211,37 @@ function renderResults() {
 $("searchBtn").addEventListener("click", async () => {
   if (busy) return;
   const folderId = getFolderId($("folderUrl").value.trim());
-  if (!folderId) return status("กรุณาวางลิงก์โฟลเดอร์ Google Drive ที่ถูกต้อง", "error");
-  if (!referenceFiles.length) return status("กรุณาเพิ่มภาพใบหน้าต้นแบบอย่างน้อย 1 ภาพ", "error");
+  if (!folderId)
+    return status("กรุณาวางลิงก์โฟลเดอร์ Google Drive ที่ถูกต้อง", "error");
+  if (!referenceFiles.length)
+    return status("กรุณาเพิ่มภาพใบหน้าต้นแบบอย่างน้อย 1 ภาพ", "error");
   setBusy(true);
-  results.forEach(r => URL.revokeObjectURL(r.url));
+  results.forEach((r) => URL.revokeObjectURL(r.url));
   results = [];
   renderResults();
   try {
     await loadModels();
-    referenceDescriptors = [];
-    for (const file of referenceFiles) {
-      const found = await descriptorFromBlob(file);
-      referenceDescriptors.push(...found.map(x => x.descriptor));
+    // ใช้เพียงใบหน้าแรกจากภาพต้นแบบภาพแรก เพื่อไม่ให้ใบหน้าคนอื่นในภาพอ้างอิง
+    // กลายเป็นเป้าหมายร่วมในการค้นหา
+    const referenceFaces = await descriptorFromBlob(referenceFiles[0]);
+    if (!referenceFaces.length)
+      throw new Error(
+        "ไม่พบใบหน้าในภาพต้นแบบภาพแรก กรุณาใช้ภาพหน้าตรงที่เห็นใบหน้าชัดเจน"
+      );
+    referenceDescriptors = [referenceFaces[0].descriptor];
+    if (referenceFiles.length > 1) {
+      status(
+        "ใช้ใบหน้าจากภาพต้นแบบภาพแรกเพียงภาพเดียว เพื่อป้องกันการจับคู่คนอื่น"
+      );
     }
-    if (!referenceDescriptors.length) throw new Error("ไม่พบใบหน้าในภาพต้นแบบ กรุณาใช้ภาพที่เห็นใบหน้าชัดเจน");
     status("กำลังเข้าสู่ระบบ Google...");
     accessToken = await getGoogleToken();
     status("กำลังอ่านรายการภาพในโฟลเดอร์และโฟลเดอร์ย่อย...");
     const images = await driveList(folderId, accessToken);
-    if (!images.length) throw new Error("ไม่พบไฟล์ภาพในโฟลเดอร์นี้ หรือบัญชีนี้ไม่มีสิทธิ์อ่านไฟล์");
+    if (!images.length)
+      throw new Error(
+        "ไม่พบไฟล์ภาพในโฟลเดอร์นี้ หรือบัญชีนี้ไม่มีสิทธิ์อ่านไฟล์"
+      );
     let processed = 0;
     const matches = [];
     for (const file of images) {
@@ -245,19 +254,29 @@ $("searchBtn").addEventListener("click", async () => {
             best = Math.min(best, distance(face.descriptor, reference));
           }
         }
-        if (best < 0.58) {
-          matches.push({ file, blob, distance: best, score: Math.max(0, 1 - best / 1.2) });
+        if (best < 0.48) {
+          matches.push({
+            file,
+            blob,
+            distance: best,
+            score: Math.max(0, 1 - best / 1.2),
+          });
         }
       } catch (err) {
         console.warn("ข้ามไฟล์ที่อ่านไม่ได้:", file.name, err);
       }
       processed++;
-      status(`กำลังตรวจสอบภาพ ${processed}/${images.length} · พบภาพที่คล้าย ${matches.length} ภาพ`);
+      status(
+        `กำลังตรวจสอบภาพ ${processed}/${images.length} · พบภาพที่คล้าย ${matches.length} ภาพ`
+      );
     }
     matches.sort((a, b) => a.distance - b.distance);
-    results = matches.map(m => ({ ...m, url: URL.createObjectURL(m.blob) }));
+    results = matches.map((m) => ({ ...m, url: URL.createObjectURL(m.blob) }));
     renderResults();
-    status(`ค้นหาเสร็จแล้ว ตรวจสอบ ${images.length} ภาพ พบภาพที่เข้าเกณฑ์ ${results.length} ภาพ`, "success");
+    status(
+      `ค้นหาเสร็จแล้ว ตรวจสอบ ${images.length} ภาพ พบภาพที่เข้าเกณฑ์ ${results.length} ภาพ`,
+      "success"
+    );
   } catch (error) {
     status(error.message || "เกิดข้อผิดพลาดระหว่างค้นหา", "error");
   } finally {
